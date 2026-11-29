@@ -34,5 +34,6 @@ while reachable:
     for r in reachable:
         m.pop(r)
     reachable = findReachable(m)
+
 print(f"SOLUTION FOR PART1: {ans_1}")
 print(f"SOLUTION FOR PART2: {ans_2}")
