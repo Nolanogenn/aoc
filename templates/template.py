@@ -1,4 +1,5 @@
-data = [x.strip() for x in open('in').readlines()]
+file = 'in'
+data = [x.strip() for x in open(file).readlines()]
 
 ans_1= 0
 ans_2= 0
