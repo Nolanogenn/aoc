@@ -23,34 +23,30 @@ def parse(line):
         dep_on = splitted[-1]
         return (subj,'AT',(dist,dep_on))
 
-def addDeps(dep,currDeps):
-    if dep[0] == 'AT':
-        currDeps.append(dep[1][-1])
-    elif dep[0] == 'BETWEEN':
-        currDeps.append(dep[1][0])
-        currDeps.append(dep[1][1])
-    return currDeps
-
 deps = {}
 for line in data:
     parsed = parse(line)
-    deps[parsed[0]] = (parsed[1],parsed[2])
+    if parsed[0] not in deps:
+        deps[parsed[0]] = []
+    deps[parsed[0]].append((parsed[1],parsed[2]))
 
 solver = Solver()
 ps = defaultdict(lambda: (FreshReal(), FreshReal()))
 for dep in deps:
-    if deps[dep][0] == 'NO-DEP':
-        x,y = map(int, deps[dep][1])
-    elif deps[dep][0] == 'AT':
-        dx,dy = deps[dep][1][0]
-        bx,by = ps[deps[dep][1][1]]
-        x,y = bx+dx, by+dy
-    else:
-        ax,ay = ps[deps[dep][1][0]]
-        bx,by = ps[deps[dep][1][1]]
-        x,y = (ax+bx)/2, (ay+by)/2
-    px,py = ps[dep]
-    solver.add(px == x, py == y)
+    for d in deps[dep]:
+        match d[0]:
+            case 'NO-DEP':
+                x,y = map(int, d[1])
+            case 'AT':
+                dx,dy = d[1][0]
+                bx,by = ps[d[1][1]]
+                x,y = bx+dx, by+dy
+            case 'BETWEEN':
+                ax,ay = ps[d[1][0]]
+                bx,by = ps[d[1][1]]
+                x,y = (ax+bx)/2, (ay+by)/2
+        px,py = ps[dep]
+        solver.add(px == x, py == y)
 solver.check()
 model = solver.model()
 ans_1 = list(model[coord] for coord in ps['SHOVEL'])
