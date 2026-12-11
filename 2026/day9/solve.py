@@ -1,4 +1,7 @@
-data = [x.strip().split() for x in open('test').readlines()]
+import sys
+sys.setrecursionlimit(30**6)
+
+data = [x.strip().split() for x in open('in').readlines()]
 grid = {}
 for row in range(len(data)):
     for col in range(len(data[0][0])):
@@ -57,49 +60,47 @@ def compute_ms(grid):
     return v
 ans_1 = compute_ms(grid)
 print(ans_1)
+print('===')
 
-starting = (0,0)
-seen=set([(0,0)])
-possDir = {}
-for x in grid:
-    p,n = get_poss(x,grid)
-    if n:
-        possDir[x] = n
-    else:
-        possDir[x] = p
-def checkNext(origPos,pos,origGrid,grid,origPoss,possDir,seen):
-    if grid[pos] not in ['.','#']:
-        print(pos, grid[pos])
-        dir = checks[grid[pos]]
-        n = (pos[0]+dir[0][0], pos[1]+dir[0][1])
-        m = (pos[0]+dir[1][0], pos[1]+dir[1][1])
-        if n == (0,0):
-            return (True, grid)
-        c = (n in seen,m in seen)
-        if all(c):
-            possDir[origPos].remove(grid[origPos])
-            return checkNext(origPos,origPos,origGrid,origGrid,possDir,possDir,seen)
-        elif c == [False,True]:
-            seen.add(n)
-            return checkNext(origPos,n,origGrid,grid,origPoss,possDir,seen)
-        else:
-            seen.add(m)
-            return checkNext(origPos,m,origGrid,grid,origPoss,possDir,seen)
-    elif grid[pos] == '#':
-        possDir[origPos].remove(grid[origPos])
-        return checkNext(origPos,origPos,origGrid,origGrid,possDir,possDir,seen)
-    else:
-        p,n = get_poss(x,grid)
-        _possDir = dict(possDir)
-        if n:
-            _possDir[x] = n
-        else:
-            _possDir[x] = p
-        p = _possDir[pos]
-        for elem in p:
-            _grid = dict(grid)
-            _grid[pos] = elem
-            return checkNext(pos,pos,grid,_grid,possDir,_possDir,seen)
+def hash_grid(grid):
+    return ''.join(grid.values())
 
-x = checkNext((0,0),(0,0),grid,grid,possDir,possDir,set())
-        
+pos = (0,0)
+seen = set([hash_grid(grid)])
+checkpoints = []
+visited = set([x for x in grid if grid[x] == '#'])
+
+stop = False
+while not stop:
+    symbol = grid[pos]
+    if symbol not in ['.','#']:
+        visited.add(pos)
+        d = checks[symbol]
+        a = (pos[0]+d[0][0],pos[1]+d[0][1]) 
+        b = (pos[0]+d[1][0],pos[1]+d[1][1]) 
+        if all([grid.get(x,'#') == '#' for x in (a,b)]):
+            pos,grid,visited = checkpoints.pop(-1)
+            continue
+        if a not in visited:
+            pos = a
+            continue
+        if b not in visited:
+            pos = b
+            continue
+        if (a == (0,0) or b == (0,0)) and len(visited) == len(list(grid.keys())):
+            stop = True
+            break
+        pos,grid,visited = checkpoints.pop(-1)
+    else:
+        p,n = get_poss(pos,grid)
+        check = n if n else p if p else []
+        for dd in check:
+            grid[pos] = dd
+            hashed = hash_grid(grid)
+            if hashed not in seen:
+                seen.add(hashed)
+                checkpoints.append([pos, dict(grid), set(visited)])
+                continue
+        pos, grid, visited = checkpoints.pop(-1)
+ans_2 = compute_ms(grid)
+print(f"ans 2: {ans_2}")
